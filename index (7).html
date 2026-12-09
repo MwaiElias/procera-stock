@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nairobi Distillers Stock Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#070b1a;--card:rgba(18,26,52,.72);--line:rgba(255,255,255,.12);--tx:#eaf0ff;--mut:#93a1c9;--acc:#5b8cff;--ok:#2ee59d;--bad:#ff5d73}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+#bg{position:fixed;inset:0;z-index:0;width:100%;height:100%}
+header,main{position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:var(--card);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;font-size:20px}.logo b{color:var(--acc)}
+select,input,button{font:inherit;color:var(--tx);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+select option{background:#101733}
+button{cursor:pointer;background:var(--acc);border:0;font-weight:600}button:hover{filter:brightness(1.12)}
+button.g{background:rgba(255,255,255,.08);border:1px solid var(--line)}button.d{background:var(--bad);padding:6px 10px}
+main{max-width:1100px;margin:24px auto;padding:0 16px}
+.card{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+h1{margin:0 0 16px;font-size:26px}p.s{margin:0 0 18px;color:var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.row input{flex:1;min-width:120px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:820px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:12px;letter-spacing:.6px}
+td input{width:78px;padding:6px 8px}.cm{width:170px!important}.srch{width:100%;margin-bottom:14px}
+.close{font-weight:700;color:var(--ok)}.neg{color:var(--bad)}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}.stat{flex:1;min-width:140px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat small{color:var(--mut)}.stat div{font-size:24px;font-weight:700}
+.auth{max-width:420px;margin:10vh auto}.auth input{width:100%;margin-top:10px}.auth button{margin-top:14px;width:100%;padding:12px}
+.tabs{display:flex;gap:8px;margin:14px 0 4px}.tabs button{flex:1}
+.err{color:var(--bad);min-height:22px;margin-top:10px}
+.green{color:#35e07a}.red{color:#ff4f5e}.empty{color:var(--mut);text-align:center;padding:22px}
+.hero{text-align:center;padding:50px 10px 30px}.big{font-size:clamp(34px,7vw,64px);line-height:1.08;margin:0 0 10px}
+.big span{background:linear-gradient(90deg,#5b8cff,#2ee59d,#ffb347,#5b8cff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:300% 0}}@keyframes fl{50%{transform:translateY(-8px)}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.tile{display:block;cursor:pointer;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:22px;transition:.25s}
+.tile:hover{transform:translateY(-6px);border-color:var(--acc);box-shadow:0 14px 40px rgba(91,140,255,.3)}
+.tile .ic{font-size:34px;display:inline-block;animation:fl 3s ease-in-out infinite}.tile h3{margin:8px 0 10px}.tile b{font-size:20px;color:var(--ok)}
+  #b tr[data-id]{cursor:pointer}#b tr.sel{background:rgba(91,140,255,.2)}.tv b{display:block}.ad{width:64px!important;margin-top:4px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<header>
+  <div class="logo">Nairobi Distillers <b>Stock Hub</b></div>
+  <div id="nav" style="display:none;gap:10px;align-items:center">
+    <select id="page" aria-label="Menu">
+      <option value="home">🏠 Home</option>
+      <option value="main">📦 Inventory</option>
+      <option value="overtime">⏱ Overtime</option>
+      <option value="green">🟢 Green Dot Project</option>
+      <option value="red">🔴 Red Dot Project</option>
+      <option value="history">🕘 History</option>
+    </select>
+    <span id="who" style="color:var(--mut)"></span>
+    <button class="g" id="out">Sign out</button>
+  </div>
+</header>
+<main id="view"></main>
+<script>
+// ====== PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE ======
+const API_URL = 'https://script.google.com/macros/s/AKfycbzd9r-NYwhpb-enqiBirR-E4us6jgfRSjVO1q1lH-cqulrEu4xCuFuXsz4G7kgveFo92w/exec';
+// ============================================================
+
+// ---------- live background ----------
+(function(){const c=document.getElementById('bg'),x=c.getContext('2d');let w,h,P=[];
+function rs(){w=c.width=innerWidth;h=c.height=innerHeight;P=Array.from({length:Math.min(90,w/14|0)},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5}))}
+addEventListener('resize',rs);rs();
+(function f(){const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#070b1a');g.addColorStop(1,'#12204a');x.fillStyle=g;x.fillRect(0,0,w,h);
+P.forEach((p,i)=>{p.x=(p.x+p.vx+w)%w;p.y=(p.y+p.vy+h)%h;x.fillStyle='rgba(120,160,255,.8)';x.beginPath();x.arc(p.x,p.y,1.8,0,7);x.fill();
+for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<120){x.strokeStyle='rgba(91,140,255,'+(.25*(1-d/120))+')';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}});
+requestAnimationFrame(f)})()})();
+
+// ---------- helpers ----------
+const V=document.getElementById('view'),NAV=document.getElementById('nav'),SEL=document.getElementById('page');
+const TITLES={main:'Inventory',green:'Green Dot Project',red:'Red Dot Project'};
+let token=localStorage.getItem('sh_token')||'',timer=null;
+const num=v=>Number(v)||0,today=()=>new Date().toISOString().slice(0,10);
+const $=id=>document.getElementById(id);
+
+async function api(action,data={}){
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);let res,j;
+  try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...data}),signal:ac.signal})}
+  catch(e){throw new Error(e.name==='AbortError'?'The server took too long. Please try again.':'Cannot reach the server ('+e.message+'). Check the Web App URL and access settings.')}
+  finally{clearTimeout(to)}
+  try{j=await res.json()}catch(e){throw new Error('The server sent an unexpected reply. Redeploy the script as a New version and try again.')}
+  if(!j.ok){if(/sign in again|expired/i.test(j.error||'')){logout(true)}throw new Error(j.error||'Request failed')}
+  return j;
+}
+
+// ---------- sign in / register ----------
+function authScreen(mode='login',msg=''){
+  clearInterval(timer);NAV.style.display='none';
+  const reg=mode==='register';
+  V.innerHTML='<div class="card auth"><h1>Nairobi Distillers Stock Hub</h1>'+
+  '<div class="tabs"><button class="'+(reg?'g':'')+'" id="t1">Sign in</button><button class="'+(reg?'':'g')+'" id="t2">Register</button></div>'+
+  '<form id="af">'+(reg?'<input id="fn" placeholder="Full name" autocomplete="name">':'')+
+  '<input id="un" placeholder="Username" autocomplete="username"><input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="'+(reg?'new-password':'current-password')+'">'+
+  '<button type="submit">'+(reg?'Create account':'Sign in')+'</button></form><div class="err" id="er"></div></div>';
+  $('er').textContent=msg;
+  $('t1').onclick=()=>authScreen('login');$('t2').onclick=()=>authScreen('register');
+  $('af').onsubmit=async e=>{e.preventDefault();const bt=e.target.querySelector('button'),lbl=bt.textContent;bt.disabled=true;bt.textContent='Please wait…';
+    $('er').style.color='var(--mut)';$('er').textContent='Thank you for your patience';
+    try{const j=await api(reg?'register':'login',{username:$('un').value,password:$('pw').value,name:reg?$('fn').value:''});
+      token=j.token;localStorage.setItem('sh_token',token);localStorage.setItem('sh_name',j.name);enter()}
+    catch(err){$('er').style.color='';$('er').textContent=err.message;bt.disabled=false;bt.textContent=lbl}}
+}
+function enter(){NAV.style.display='flex';$('who').textContent='Hi, '+(localStorage.getItem('sh_name')||'');SEL.value='home';show()}
+async function logout(silent){try{if(!silent&&token)await api('logout')}catch(e){}token='';localStorage.removeItem('sh_token');authScreen('login',silent?'Please sign in again.':'')}
+$('out').onclick=()=>logout(false);
+SEL.onchange=show;
+function show(){clearInterval(timer);const p=SEL.value;p==='home'?home():p==='overtime'?overtime():p==='history'?showHistory():inventory(p)}
+function poll(fn){clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!document.activeElement.matches('input'))fn()},15000)}
+
+// ---------- home ----------
+function home(){
+  V.innerHTML='<div class="hero"><h1 class="big">Nairobi Distillers<br><span>Stock Hub</span></h1></div><div class="tiles" id="tl"></div>';
+  const tl=$('tl'),L=[['main','📦','Main Inventory'],['green','🟢','Green Dot Project'],['red','🔴','Red Dot Project']];
+  L.forEach(([k,ic,t])=>{const a=document.createElement('a');a.className='tile';a.dataset.k=k;
+    a.innerHTML='<div class="ic">'+ic+'</div><h3>'+t+'</h3><small>Items</small> <b class="c1">–</b><br><small>Closing stock</small> <b class="c2">–</b>';
+    a.onclick=()=>{SEL.value=k;show()};tl.appendChild(a)});
+  const o=document.createElement('a');o.className='tile';o.innerHTML='<div class="ic">⏱</div><h3>My Overtime</h3>';o.onclick=()=>{SEL.value='overtime';show()};tl.appendChild(o);
+  const load=async()=>{try{const j=await api('summary');for(const k in j.summary){const a=tl.querySelector('[data-k="'+k+'"]');if(a){a.querySelector('.c1').textContent=j.summary[k].items;a.querySelector('.c2').textContent=j.summary[k].closing}}}catch(e){}};
+  load();poll(load);
+}
+
+// ---------- inventory ----------
+function inventory(p){
+  V.innerHTML='<div class="card"><h1 class="'+(p==='green'?'green':p==='red'?'red':'')+'">'+TITLES[p]+'</h1>'+
+  '<div class="stats"><div class="stat"><small>Items</small><div id="n">0</div></div><div class="stat"><small id="tlab">Closing stock: select an item</small><div id="t">–</div></div></div>'+
+  '<input id="srch" class="srch" type="search" placeholder="🔍 Search items, dates or comments…">'+
+  '<form id="f" class="row"><input id="i" placeholder="Item name (existing items are topped up)" required><input id="q" type="number" min="0" placeholder="Qty received"><input id="d" type="date" value="'+today()+'"><input id="cmt" placeholder="Comment (optional)"><button>Add item</button></form>'+
+  '<div id="msg" class="s"></div><div class="wrap"><table><thead><tr><th>First entry</th><th>Item</th><th>Received</th><th>Damaged</th><th>Returned</th><th>To production</th><th>Closing</th><th>Comment</th><th></th></tr></thead><tbody id="b"></tbody></table></div></div>';
+  let sel=null,cur=[];
+  const showSel=()=>{const r=cur.find(x=>x.id===sel);$('tlab').textContent=r?('Closing stock: '+r.item):'Closing stock: select an item';
+    $('t').textContent=r?(num(r.received)-num(r.damaged)+num(r.returned)-num(r.transferred)):'–';
+    document.querySelectorAll('#b tr[data-id]').forEach(t=>t.classList.toggle('sel',t.dataset.id===sel))};
+  const filt=()=>{const k=$('srch').value.toLowerCase(),vis=[];
+    document.querySelectorAll('#b tr[data-k]').forEach(t=>{const m=t.dataset.k.includes(k);t.style.display=m?'':'none';if(m)vis.push(t)});
+    if(k&&vis.length===1)sel=vis[0].dataset.id;showSel()};
+  $('srch').oninput=filt;
+  const load=async()=>{
+    try{const j=await api('list',{project:p});const rows=j.rows.reverse();const b=$('b');b.innerHTML='';let tot=0;
+      if(!rows.length)b.innerHTML='<tr><td colspan="9" class="empty">No items yet. Add your first item above.</td></tr>';
+      rows.forEach(r=>{const cl=num(r.received)-num(r.damaged)+num(r.returned)-num(r.transferred);tot+=cl;
+        const tr=document.createElement('tr');
+        tr.innerHTML='<td></td><td></td>'+['received','damaged','returned','transferred'].map(a=>'<td class="tv"><b></b><input class="ad" type="number" data-a="'+a+'" placeholder="+"></td>').join('')+'<td class="close"></td><td><input class="cm" placeholder="Comment"></td><td><button class="d">Delete</button></td>';
+        tr.children[0].textContent=r.date;tr.children[1].textContent=r.item;tr.dataset.k=(r.date+' '+r.item+' '+(r.comment||'')).toLowerCase();tr.dataset.id=r.id;tr.onclick=e=>{if(e.target.closest('input,button'))return;sel=r.id;showSel()};
+        const c=tr.querySelector('.close');c.textContent=cl;if(cl<0)c.classList.add('neg');
+        const cm=tr.querySelector('.cm');cm.value=r.comment||'';cm.onchange=async()=>{try{await api('update',{project:p,id:r.id,field:'comment',value:cm.value});load()}catch(e){alert(e.message)}};
+        tr.querySelectorAll('.ad').forEach(inp=>{const a=inp.dataset.a;inp.previousSibling.textContent=num(r[a]);inp.onchange=async()=>{const q=num(inp.value);if(!q)return;try{await api('adjust',{project:p,id:r.id,field:a,qty:q,date:today()});load()}catch(e){alert(e.message);inp.value=''}}});
+        tr.querySelector('button').onclick=async()=>{if(confirm('Delete "'+r.item+'"?')){try{await api('delete',{project:p,id:r.id});load()}catch(e){alert(e.message)}}};
+        b.appendChild(tr)});
+      $('n').textContent=rows.length;cur=rows;filt()}
+    catch(e){if(token)V.querySelector('.card').insertAdjacentHTML('beforeend','<p class="err">'+e.message+'</p>')}};
+  $('f').onsubmit=async e=>{e.preventDefault();const n=$('i').value.trim();if(!n)return;
+    try{const j=await api('add',{project:p,item:n,received:num($('q').value),date:$('d').value||today(),comment:$('cmt').value.trim()});$('i').value='';$('q').value='';$('cmt').value='';$('msg').textContent=j.merged?('Added to the existing item "'+j.item+'". Total received is now '+j.total+'.'):('New item "'+j.item+'" added.');load()}catch(err){alert(err.message)}};
+  load();poll(load);
+}
+
+// ---------- overtime ----------
+function overtime(){
+  V.innerHTML='<div class="card"><h1>Overtime Hours</h1>'+
+  '<div class="stats"><div class="stat"><small>Total overtime</small><div id="tt">0</div></div><div class="stat"><small>Days logged</small><div id="td">0</div></div></div>'+
+  '<form id="of" class="row"><input id="od" type="date" value="'+today()+'"><input id="oh" type="number" step="0.25" min="0" placeholder="Hours" required><input id="on" placeholder="Note (optional)"><button>Add</button></form>'+
+  '<div class="wrap"><table style="min-width:520px"><thead><tr><th>Date</th><th>Entries</th><th>Day total (hrs)</th></tr></thead><tbody id="ob"></tbody></table></div></div>';
+  const load=async()=>{
+    try{const j=await api('otList'),days={};j.rows.forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
+      const keys=Object.keys(days).sort().reverse(),b=$('ob');b.innerHTML='';let tot=0;
+      if(!keys.length)b.innerHTML='<tr><td colspan="3" class="empty">No overtime logged yet.</td></tr>';
+      keys.forEach(k=>{const sum=days[k].reduce((a,r)=>a+r.hours,0);tot+=sum;
+        const tr=document.createElement('tr');tr.innerHTML='<td></td><td></td><td class="close"></td>';tr.children[0].textContent=k;tr.children[2].textContent=sum;
+        days[k].forEach(r=>{const sp=document.createElement('div');sp.textContent=r.hours+'h'+(r.note?' – '+r.note:'')+' ';
+          const x=document.createElement('button');x.textContent='✕';x.className='d';x.style.padding='1px 7px';
+          x.onclick=async()=>{try{await api('otDelete',{id:r.id});load()}catch(e){alert(e.message)}};sp.appendChild(x);tr.children[1].appendChild(sp)});
+        b.appendChild(tr)});
+      $('tt').textContent=tot;$('td').textContent=keys.length}catch(e){}};
+  $('of').onsubmit=async e=>{e.preventDefault();const h=num($('oh').value);if(h<=0)return;
+    try{await api('otAdd',{date:$('od').value||today(),hours:h,note:$('on').value.trim()});$('oh').value='';$('on').value='';load()}catch(err){alert(err.message)}};
+  load();
+}
+
+// ---------- history ----------
+function showHistory(){
+  V.innerHTML='<div class="card"><h1>Stock History</h1>'+
+  '<div class="row"><select id="hp"><option value="all">All sections</option><option value="main">Inventory</option><option value="green">Green Dot</option><option value="red">Red Dot</option></select><input id="hs" type="search" placeholder="🔍 Search item, user or type…"></div>'+
+  '<div class="wrap"><table style="min-width:900px"><thead><tr><th>Entry date</th><th>Logged at</th><th>User</th><th>Section</th><th>Item</th><th>Type</th><th>Qty</th><th>Closing after</th><th>Comment</th></tr></thead><tbody id="hb"></tbody></table></div></div>';
+  const filt=()=>{const k=$('hs').value.toLowerCase();document.querySelectorAll('#hb tr[data-k]').forEach(t=>t.style.display=t.dataset.k.includes(k)?'':'none')};
+  const load=async()=>{try{const j=await api('history',{project:$('hp').value}),b=$('hb');b.innerHTML='';
+    if(!j.rows.length)b.innerHTML='<tr><td colspan="9" class="empty">No entries yet.</td></tr>';
+    j.rows.forEach(r=>{const tr=document.createElement('tr');tr.innerHTML='<td></td>'.repeat(9);
+      [r.date,r.at,r.user,r.project,r.item,r.type,r.qty,r.closing,r.note].forEach((v,i)=>tr.children[i].textContent=v==null?'':v);
+      tr.dataset.k=[r.date,r.user,r.project,r.item,r.type,r.note].join(' ').toLowerCase();b.appendChild(tr)});filt()}catch(e){}};
+  $('hp').onchange=load;$('hs').oninput=filt;load();poll(load);
+}
+
+// ---------- start ----------
+if(API_URL.startsWith('PASTE')){authScreen('login','Setup needed: paste your Web App URL into index.html (see README).')}
+else if(token){api('summary').then(enter).catch(()=>authScreen('login'))}
+else authScreen('login');
+</script>
+</body>
+</html>
