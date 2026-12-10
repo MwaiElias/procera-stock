@@ -38,13 +38,19 @@ td input{width:78px;padding:6px 8px}.cm{width:170px!important}.srch{width:100%;m
 .tile:hover{transform:translateY(-6px);border-color:var(--acc);box-shadow:0 14px 40px rgba(91,140,255,.3)}
 .tile .ic{font-size:34px;display:inline-block;animation:fl 3s ease-in-out infinite}.tile h3{margin:8px 0 10px}.tile b{font-size:20px;color:var(--ok)}
   #b tr[data-id]{cursor:pointer}#b tr.sel{background:rgba(91,140,255,.2)}.tv b{display:block}.ad{width:64px!important;margin-top:4px}
+.lights{position:relative;z-index:1;display:flex;justify-content:space-between;padding:0 8px;height:26px;overflow:hidden;pointer-events:none}
+.lights::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.25)}
+.lights i{width:10px;height:14px;margin-top:3px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 10px 3px var(--c);animation:tw 1.8s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes tw{50%{opacity:.35;box-shadow:0 0 3px 1px var(--c)}}
+.greet{position:relative;z-index:1;text-align:center;padding:4px 12px;font-size:14px;color:#ffd166;letter-spacing:.4px}
+.lk{color:var(--mut);text-align:center}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas>
 <header>
-  <div class="logo">Nairobi Distillers <b>Stock Hub</b></div>
+  <div class="logo">🎄 Nairobi Distillers <b>Stock Hub</b></div>
   <div id="nav" style="display:none;gap:10px;align-items:center">
     <select id="page" aria-label="Menu">
       <option value="home">🏠 Home</option>
@@ -58,6 +64,8 @@ td input{width:78px;padding:6px 8px}.cm{width:170px!important}.srch{width:100%;m
     <button class="g" id="out">Sign out</button>
   </div>
 </header>
+<div class="lights" id="lights"></div>
+<div class="greet">🎅 Merry Christmas &amp; a Happy New Year from all of us at Nairobi Distillers! 🎁</div>
 <main id="view"></main>
 <script>
 // ====== PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE ======
@@ -65,13 +73,16 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzd9r-NYwhpb-enqiBirR-E
 // ============================================================
 
 // ---------- live background ----------
-(function(){const c=document.getElementById('bg'),x=c.getContext('2d');let w,h,P=[];
+(function(){const c=document.getElementById('bg'),x=c.getContext('2d');let w,h,P=[],S=[],sw=0;const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function rs(){w=c.width=innerWidth;h=c.height=innerHeight;P=Array.from({length:Math.min(90,w/14|0)},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5}))}
 addEventListener('resize',rs);rs();
 (function f(){const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#070b1a');g.addColorStop(1,'#12204a');x.fillStyle=g;x.fillRect(0,0,w,h);
 P.forEach((p,i)=>{p.x=(p.x+p.vx+w)%w;p.y=(p.y+p.vy+h)%h;x.fillStyle='rgba(120,160,255,.8)';x.beginPath();x.arc(p.x,p.y,1.8,0,7);x.fill();
 for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<120){x.strokeStyle='rgba(91,140,255,'+(.25*(1-d/120))+')';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}});
+if(sw!==w){sw=w;S=Array.from({length:Math.min(140,w/8|0)},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.4+.8,v:Math.random()*.8+.4,s:Math.random()*6.28}))}
+x.fillStyle='rgba(255,255,255,.88)';S.forEach(n=>{if(!RM){n.y+=n.v;n.s+=.02;n.x+=Math.sin(n.s)*.4;if(n.y>h+5){n.y=-5;n.x=Math.random()*w}}x.beginPath();x.arc(n.x,n.y,n.r,0,7);x.fill()});
 requestAnimationFrame(f)})()})();
+(function(){const L=document.getElementById('lights'),cs=['#ff4f5e','#ffd166','#35e07a','#5b8cff'];let t='';for(let i=0;i<Math.max(12,innerWidth/34|0);i++)t+='<i style="--c:'+cs[i%4]+';--d:'+(i%5*.35)+'s"></i>';L.innerHTML=t})();
 
 // ---------- helpers ----------
 const V=document.getElementById('view'),NAV=document.getElementById('nav'),SEL=document.getElementById('page');
@@ -79,6 +90,7 @@ const TITLES={main:'Inventory',green:'Green Dot Project',red:'Red Dot Project'};
 let token=localStorage.getItem('sh_token')||'',timer=null;
 const num=v=>Number(v)||0,today=()=>new Date().toISOString().slice(0,10);
 const $=id=>document.getElementById(id);
+const omin=r=>Math.round(num(r.hours)*60),ofmt=m=>Math.floor(m/60)+'h '+(m%60)+'m';
 
 async function api(action,data={}){
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);let res,j;
@@ -116,7 +128,7 @@ function poll(fn){clearInterval(timer);timer=setInterval(()=>{if(!document.hidde
 
 // ---------- home ----------
 function home(){
-  V.innerHTML='<div class="hero"><h1 class="big">Nairobi Distillers<br><span>Stock Hub</span></h1></div><div class="tiles" id="tl"></div>';
+  V.innerHTML='<div class="hero"><h1 class="big">Nairobi Distillers<br><span>Stock Hub</span> 🎄</h1></div><div class="tiles" id="tl"></div>';
   const tl=$('tl'),L=[['main','📦','Main Inventory'],['green','🟢','Green Dot Project'],['red','🔴','Red Dot Project']];
   L.forEach(([k,ic,t])=>{const a=document.createElement('a');a.className='tile';a.dataset.k=k;
     a.innerHTML='<div class="ic">'+ic+'</div><h3>'+t+'</h3><small>Items</small> <b class="c1">–</b><br><small>Closing stock</small> <b class="c2">–</b>';
@@ -131,7 +143,7 @@ function inventory(p){
   V.innerHTML='<div class="card"><h1 class="'+(p==='green'?'green':p==='red'?'red':'')+'">'+TITLES[p]+'</h1>'+
   '<div class="stats"><div class="stat"><small>Items</small><div id="n">0</div></div><div class="stat"><small id="tlab">Closing stock: select an item</small><div id="t">–</div></div></div>'+
   '<input id="srch" class="srch" type="search" placeholder="🔍 Search items, dates or comments…">'+
-  '<form id="f" class="row"><input id="i" placeholder="Item name (existing items are topped up)" required><input id="q" type="number" min="0" placeholder="Qty received"><input id="d" type="date" value="'+today()+'"><input id="cmt" placeholder="Comment (optional)"><button>Add item</button></form>'+
+  '<form id="f" class="row"><input id="i" placeholder="Item name" required><input id="q" type="number" min="0" placeholder="Qty received"><input id="dm" type="number" min="0" placeholder="Damaged"><input id="rt" type="number" min="0" placeholder="Returned"><input id="tp" type="number" min="0" placeholder="To production"><input id="d" type="date" value="'+today()+'"><input id="cmt" placeholder="Comment (optional)"><button>Add item</button></form>'+
   '<div id="msg" class="s"></div><div class="wrap"><table><thead><tr><th>First entry</th><th>Item</th><th>Received</th><th>Damaged</th><th>Returned</th><th>To production</th><th>Closing</th><th>Comment</th><th></th></tr></thead><tbody id="b"></tbody></table></div></div>';
   let sel=null,cur=[];
   const showSel=()=>{const r=cur.find(x=>x.id===sel);$('tlab').textContent=r?('Closing stock: '+r.item):'Closing stock: select an item';
@@ -146,17 +158,15 @@ function inventory(p){
       if(!rows.length)b.innerHTML='<tr><td colspan="9" class="empty">No items yet. Add your first item above.</td></tr>';
       rows.forEach(r=>{const cl=num(r.received)-num(r.damaged)+num(r.returned)-num(r.transferred);tot+=cl;
         const tr=document.createElement('tr');
-        tr.innerHTML='<td></td><td></td>'+['received','damaged','returned','transferred'].map(a=>'<td class="tv"><b></b><input class="ad" type="number" data-a="'+a+'" placeholder="+"></td>').join('')+'<td class="close"></td><td><input class="cm" placeholder="Comment"></td><td><button class="d">Delete</button></td>';
-        tr.children[0].textContent=r.date;tr.children[1].textContent=r.item;tr.dataset.k=(r.date+' '+r.item+' '+(r.comment||'')).toLowerCase();tr.dataset.id=r.id;tr.onclick=e=>{if(e.target.closest('input,button'))return;sel=r.id;showSel()};
+        tr.innerHTML='<td></td><td></td><td></td><td></td><td></td><td></td><td class="close"></td><td></td><td class="lk" title="Locked after upload">🔒</td>';
+        tr.children[0].textContent=r.date;tr.children[1].textContent=r.item;tr.dataset.k=(r.date+' '+r.item+' '+(r.comment||'')).toLowerCase();tr.dataset.id=r.id;tr.onclick=()=>{sel=r.id;showSel()};
+        [r.received,r.damaged,r.returned,r.transferred].forEach((v,k)=>{tr.children[2+k].textContent=num(v)});tr.children[7].textContent=r.comment||'';
         const c=tr.querySelector('.close');c.textContent=cl;if(cl<0)c.classList.add('neg');
-        const cm=tr.querySelector('.cm');cm.value=r.comment||'';cm.onchange=async()=>{try{await api('update',{project:p,id:r.id,field:'comment',value:cm.value});load()}catch(e){alert(e.message)}};
-        tr.querySelectorAll('.ad').forEach(inp=>{const a=inp.dataset.a;inp.previousSibling.textContent=num(r[a]);inp.onchange=async()=>{const q=num(inp.value);if(!q)return;try{await api('adjust',{project:p,id:r.id,field:a,qty:q,date:today()});load()}catch(e){alert(e.message);inp.value=''}}});
-        tr.querySelector('button').onclick=async()=>{if(confirm('Delete "'+r.item+'"?')){try{await api('delete',{project:p,id:r.id});load()}catch(e){alert(e.message)}}};
         b.appendChild(tr)});
       $('n').textContent=rows.length;cur=rows;filt()}
     catch(e){if(token)V.querySelector('.card').insertAdjacentHTML('beforeend','<p class="err">'+e.message+'</p>')}};
   $('f').onsubmit=async e=>{e.preventDefault();const n=$('i').value.trim();if(!n)return;
-    try{const j=await api('add',{project:p,item:n,received:num($('q').value),date:$('d').value||today(),comment:$('cmt').value.trim()});$('i').value='';$('q').value='';$('cmt').value='';$('msg').textContent=j.merged?('Added to the existing item "'+j.item+'". Total received is now '+j.total+'.'):('New item "'+j.item+'" added.');load()}catch(err){alert(err.message)}};
+    try{const j=await api('add',{project:p,item:n,received:num($('q').value),damaged:num($('dm').value),returned:num($('rt').value),transferred:num($('tp').value),date:$('d').value||today(),comment:$('cmt').value.trim()});$('i').value='';$('q').value='';$('dm').value='';$('rt').value='';$('tp').value='';$('cmt').value='';$('msg').textContent='Item "'+j.item+'" uploaded. Entries are locked once uploaded.';load()}catch(err){alert(err.message)}};
   load();poll(load);
 }
 
@@ -164,21 +174,21 @@ function inventory(p){
 function overtime(){
   V.innerHTML='<div class="card"><h1>Overtime Hours</h1>'+
   '<div class="stats"><div class="stat"><small>Total overtime</small><div id="tt">0</div></div><div class="stat"><small>Days logged</small><div id="td">0</div></div></div>'+
-  '<form id="of" class="row"><input id="od" type="date" value="'+today()+'"><input id="oh" type="number" step="0.25" min="0" placeholder="Hours" required><input id="on" placeholder="Note (optional)"><button>Add</button></form>'+
-  '<div class="wrap"><table style="min-width:520px"><thead><tr><th>Date</th><th>Entries</th><th>Day total (hrs)</th></tr></thead><tbody id="ob"></tbody></table></div></div>';
+  '<form id="of" class="row"><input id="od" type="date" value="'+today()+'"><input id="oh" type="number" step="1" min="0" placeholder="Hours"><input id="om" type="number" step="1" min="0" max="59" placeholder="Minutes"><input id="on" placeholder="Note (optional)"><button>Add</button></form>'+
+  '<div class="wrap"><table style="min-width:520px"><thead><tr><th>Date</th><th>Entries</th><th>Day total</th></tr></thead><tbody id="ob"></tbody></table></div></div>';
   const load=async()=>{
     try{const j=await api('otList'),days={};j.rows.forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
       const keys=Object.keys(days).sort().reverse(),b=$('ob');b.innerHTML='';let tot=0;
       if(!keys.length)b.innerHTML='<tr><td colspan="3" class="empty">No overtime logged yet.</td></tr>';
-      keys.forEach(k=>{const sum=days[k].reduce((a,r)=>a+r.hours,0);tot+=sum;
-        const tr=document.createElement('tr');tr.innerHTML='<td></td><td></td><td class="close"></td>';tr.children[0].textContent=k;tr.children[2].textContent=sum;
-        days[k].forEach(r=>{const sp=document.createElement('div');sp.textContent=r.hours+'h'+(r.note?' – '+r.note:'')+' ';
+      keys.forEach(k=>{const sum=days[k].reduce((a,r)=>a+omin(r),0);tot+=sum;
+        const tr=document.createElement('tr');tr.innerHTML='<td></td><td></td><td class="close"></td>';tr.children[0].textContent=k;tr.children[2].textContent=ofmt(sum);
+        days[k].forEach(r=>{const sp=document.createElement('div');sp.textContent=ofmt(omin(r))+(r.note?' – '+r.note:'')+' ';
           const x=document.createElement('button');x.textContent='✕';x.className='d';x.style.padding='1px 7px';
           x.onclick=async()=>{try{await api('otDelete',{id:r.id});load()}catch(e){alert(e.message)}};sp.appendChild(x);tr.children[1].appendChild(sp)});
         b.appendChild(tr)});
-      $('tt').textContent=tot;$('td').textContent=keys.length}catch(e){}};
-  $('of').onsubmit=async e=>{e.preventDefault();const h=num($('oh').value);if(h<=0)return;
-    try{await api('otAdd',{date:$('od').value||today(),hours:h,note:$('on').value.trim()});$('oh').value='';$('on').value='';load()}catch(err){alert(err.message)}};
+      $('tt').textContent=ofmt(tot);$('td').textContent=keys.length}catch(e){}};
+  $('of').onsubmit=async e=>{e.preventDefault();const m=Math.round(num($('oh').value)*60+num($('om').value));if(m<=0)return;
+    try{await api('otAdd',{date:$('od').value||today(),hours:Math.round(m/60*1e4)/1e4,note:$('on').value.trim()});$('oh').value='';$('om').value='';$('on').value='';load()}catch(err){alert(err.message)}};
   load();
 }
 
